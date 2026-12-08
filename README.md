@@ -4,7 +4,7 @@
 
 没有服务器，没有账号，没有会员，没有中间商：模型地址和 key 都是你自己填的，对话直接从你的手机发到你选的那家服务商。这个仓库里没有任何 key，也没有任何预置角色和素材。
 
-安装包不到 100 KB：[`dist/mengyu-1.0.0.apk`](dist/mengyu-1.0.0.apk)（Android 8.0 及以上）。
+安装包不到 100 KB：[`dist/mengyu-1.1.0.apk`](dist/mengyu-1.1.0.apk)（Android 8.0 及以上）。
 
 ## 特点
 
@@ -14,8 +14,9 @@
 - **角色**。昵称、人设描述、开场白、回复格式；可新建、可切换、可编辑。
 - **会话**。流式输出、断线自动续写、消息可编辑重发、长对话自动存档并压缩成摘要。
 - **全部数据留在本机**。存在 SharedPreferences 里，卸载即消失。
+- **一键备份**。设置里点「导出备份」，模型配置、角色设定和全部聊天记录写成一个 txt，落在 Download 里，人能直接读。
 
-体积能做到这么小，是因为整个 UI 是一个 WebView 里的单文件前端，没有 Gradle、没有第三方库、没有图片资源包——安装包 82,975 字节。
+体积能做到这么小，是因为整个 UI 是一个 WebView 里的单文件前端，没有 Gradle、没有第三方库、没有图片资源包——安装包 82,907 字节。
 
 ## 构建
 
@@ -26,7 +27,7 @@ export ANDROID_SDK=/path/to/Android/Sdk
 export JAVA_HOME=/path/to/jdk-17
 export KS_PASS=你的签名口令
 bash build.sh
-# 产物：dist/mengyu-1.0.0.apk
+# 产物：dist/mengyu-1.1.0.apk
 ```
 
 `build.sh` 里的所有路径都能用环境变量覆盖（`ANDROID_SDK` / `ANDROID_HOME`、`JAVA_HOME`、`PYTHON`、`KS`、`KS_ALIAS`、`KS_PASS`）；不设就用脚本里写的那套默认值，那是我自己机器上的路径，你多半要覆盖掉。
@@ -48,6 +49,12 @@ bash build.sh
 | Anthropic | `https://api.example.com` | `POST {base}/v1/messages` |
 
 地址末尾有没有 `/v1` 都行，会自动纠正，不会拼成 `/v1/v1/`。
+
+## 备份
+
+「设置 → 数据 → 导出备份」会生成 `mengyu-backup-年月日-时分秒.txt`，落在手机的 `Download` 文件夹（Android 10 以上不需要任何权限；更老的系统落在应用自己的文档目录）。
+
+文件里按顺序是：模型通道（地址、key、模型列表）→ 生成参数 → 每个角色的完整设定 → 每个对话的全部消息，包括思考过程、前情提要和存档原文。纯文本，任何编辑器都能打开。
 
 ## 关于你的数据
 

@@ -23,6 +23,9 @@ Thumbs.db
 private/
 app/assets/purge_frame.txt
 
+# ── 临时测试产物
+work/
+
 # ── 本地完全体的产物，别误提交
 dist/*-local.apk
 dist/*-local.apk.idsig

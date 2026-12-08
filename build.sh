@@ -20,19 +20,20 @@ KS_PASS=${KS_PASS:-mengyu123456}
 cd "$(dirname "$0")"
 
 # ── 两种构建，自动切换 ─────────────────────────────────────────────
-# private/purge_frame.txt 在 → 本地完全体，产物 dist/mengyu-1.0.0-local.apk
-# private/purge_frame.txt 不在 → 干净版，产物 dist/mengyu-1.0.0.apk（可以提交进仓库）
+# private/purge_frame.txt 在 → 本地完全体，产物 dist/mengyu-1.1.0-local.apk
+# private/purge_frame.txt 不在 → 干净版，产物 dist/mengyu-1.1.0.apk（可以提交进仓库）
 # 注入只在构建期间存在，脚本退出（含失败中断）时由 trap 清掉。
-OUT=mengyu-1.0.0.apk
+OUT=mengyu-1.1.0.apk
 TOUCHED_ASSET=
 cleanup_asset() { [ -n "$TOUCHED_ASSET" ] && rm -f app/assets/purge_frame.txt; return 0; }
 trap cleanup_asset EXIT
 if [ -f private/purge_frame.txt ]; then
   cp private/purge_frame.txt app/assets/purge_frame.txt
   TOUCHED_ASSET=1
-  OUT=mengyu-1.0.0-local.apk
+  OUT=mengyu-1.1.0-local.apk
   echo "== 本地完全体：已注入 private/purge_frame.txt"
 else
+  rm -f app/assets/purge_frame.txt
   echo "== 干净版：不含语境模板"
 fi
 
@@ -50,7 +51,7 @@ echo "== aapt2 link"
   -A app/assets \
   --java app/build/gen \
   --min-sdk-version 26 --target-sdk-version 34 \
-  --version-code 1 --version-name 1.0.0 \
+  --version-code 2 --version-name 1.1.0 \
   app/build/compiled/res.zip
 
 echo "== javac"

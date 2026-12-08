@@ -355,6 +355,42 @@ public class Bridge {
         }
     }
 
+    /** 把备份文本写成 txt，落在系统的 Download 里（API 29+ 无需权限）。返回可读路径，失败返回空串。 */
+    @JavascriptInterface
+    public String backup(String text) {
+        String name = "mengyu-backup-"
+            + new java.text.SimpleDateFormat("yyyyMMdd-HHmmss", java.util.Locale.US).format(new java.util.Date())
+            + ".txt";
+        byte[] data = (text == null ? "" : text).getBytes(StandardCharsets.UTF_8);
+        try {
+            if (android.os.Build.VERSION.SDK_INT >= 29) {
+                android.content.ContentValues cv = new android.content.ContentValues();
+                cv.put(android.provider.MediaStore.MediaColumns.DISPLAY_NAME, name);
+                cv.put(android.provider.MediaStore.MediaColumns.MIME_TYPE, "text/plain");
+                cv.put(android.provider.MediaStore.MediaColumns.RELATIVE_PATH,
+                    android.os.Environment.DIRECTORY_DOWNLOADS);
+                android.net.Uri uri = ctx.getContentResolver().insert(
+                    android.provider.MediaStore.Downloads.EXTERNAL_CONTENT_URI, cv);
+                if (uri == null) return "";
+                java.io.OutputStream os = ctx.getContentResolver().openOutputStream(uri);
+                if (os == null) return "";
+                os.write(data);
+                os.close();
+                return "Download/" + name;
+            }
+            java.io.File dir = ctx.getExternalFilesDir(android.os.Environment.DIRECTORY_DOCUMENTS);
+            if (dir == null) dir = ctx.getFilesDir();
+            java.io.File f = new java.io.File(dir, name);
+            java.io.FileOutputStream fo = new java.io.FileOutputStream(f);
+            fo.write(data);
+            fo.close();
+            return f.getAbsolutePath();
+        } catch (Exception e) {
+            Log.w(TAG, "backup", e);
+            return "";
+        }
+    }
+
     @JavascriptInterface
     public void log(String text) {
         Log.i(TAG, text == null ? "" : text);

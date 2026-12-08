@@ -1,6 +1,4 @@
-/* 梦语 — 本地运行的 AI 角色聊天前端
-   界面参考 flai 的深色聊天结构，去掉了会员、永久记忆、群组、音声、定时问候，
-   只保留角色人设（昵称 / 角色描述 / 开场白 / 回复格式）与模型选择。 */
+/* 梦语 — 本地运行的 AI 角色聊天前端。 */
 (function () {
   'use strict';
 
@@ -102,6 +100,137 @@
   function saveConfig() { try { N.saveConfig(JSON.stringify(S.config)); } catch (e) {} }
   function saveRoles() { try { N.saveRoles(JSON.stringify(S.roles)); } catch (e) {} }
   function saveChats() { try { N.saveChats(JSON.stringify(S.chats)); } catch (e) {} }
+
+  // ---------------- 备份导出 ----------------
+  function fmtTime(ts) {
+    if (!ts) return '—';
+    var d = new Date(ts);
+    return d.getFullYear() + '-' + pad(d.getMonth() + 1) + '-' + pad(d.getDate()) +
+      ' ' + pad(d.getHours()) + ':' + pad(d.getMinutes());
+  }
+  function blk(t, w) {
+    var s = String(t == null ? '' : t).replace(/\r\n/g, '\n').replace(/\s+$/, '');
+    var sp = new Array((w || 4) + 1).join(' ');
+    return s.split('\n').map(function (x) { return sp + x; }).join('\n');
+  }
+  function rule(ch) { return new Array(65).join(ch || '='); }
+
+  function backupText() {
+    var c = S.config || {}, L = [], i, j, p, r, ch, ms, m, md, ar;
+    L.push(((S.app && S.app.name) || '') + ' 数据备份');
+    L.push(rule('='));
+    L.push('导出时间       ' + fmtTime(Date.now()));
+    L.push('应用           ' + ((S.app && S.app.name) || '') + '  ' + ((S.app && S.app.version) || ''));
+    L.push('包名           ' + ((S.app && S.app.pkg) || ''));
+    var cnt = 0;
+    for (i = 0; i < S.chats.length; i++) cnt += (S.chats[i].messages || []).length;
+    L.push('统计           ' + S.roles.length + ' 个角色 · ' + S.chats.length + ' 个对话 · ' + cnt + ' 条消息');
+    L.push(rule('='));
+    L.push('');
+
+    L.push('【一、模型通道】');
+    L.push(rule('-'));
+    L.push('');
+    var ps = c.providers || [];
+    if (!ps.length) { L.push('（没有配置任何通道）'); L.push(''); }
+    for (i = 0; i < ps.length; i++) {
+      p = ps[i];
+      L.push('[' + (i + 1) + '] ' + (p.name || hostOf(p.baseUrl) || '未命名'));
+      L.push('    协议    ' + (p.kind === 'anthropic' ? 'Anthropic' : 'OpenAI 兼容'));
+      L.push('    地址    ' + (p.baseUrl || ''));
+      L.push('    密钥    ' + (p.apiKey || '（空）'));
+      md = p.models || [];
+      if (!md.length) L.push('    模型    （未拉取）');
+      for (j = 0; j < md.length; j++) L.push((j ? '            ' : '    模型    ') + md[j]);
+      L.push('');
+    }
+    var cur = providerOf(c.cur && c.cur.pid) || ps[0];
+    L.push('当前使用       ' + (cur ? ((cur.name || hostOf(cur.baseUrl)) + ' / ' + ((c.cur && c.cur.model) || c.model || '')) : '—'));
+    L.push('');
+    L.push('生成参数');
+    L.push('    温度           ' + numOr(c.temperature, 0.85).toFixed(2));
+    L.push('    最大输出       ' + numOr(c.maxTokens, 4096) + ' tokens');
+    L.push('    上下文窗口     ' + numOr(c.contextWindow, 1000000) + ' tokens');
+    L.push('    自动压缩       ' + (c.autoCompact !== false ? '开' : '关') + '（' + numOr(c.compactAt, 60) + '%，保留最近 ' + numOr(c.compactKeep, 6) + ' 条）');
+    L.push('    自然表达       ' + (c.toneRules !== false ? '开' : '关'));
+    L.push('    注入框架       ' + (c.purgeFrame ? '开' : '关'));
+    L.push('    本地能力       ' + (c.allowLocal ? '开' : '关'));
+    L.push('');
+
+    L.push('【二、角色】');
+    L.push(rule('-'));
+    L.push('');
+    if (!S.roles.length) { L.push('（没有角色）'); L.push(''); }
+    for (i = 0; i < S.roles.length; i++) {
+      r = S.roles[i];
+      L.push('[' + (i + 1) + '] ' + (r.name || '未命名'));
+      L.push('    编号        ' + (r.id || ''));
+      L.push('    模型        ' + (r.model || '跟随设置'));
+      L.push('    描述');
+      L.push(blk(r.desc || '（空）'));
+      L.push('    开场白');
+      L.push(blk(r.greeting || '（空）'));
+      L.push('    回复格式');
+      L.push(blk(r.format || '（空）'));
+      L.push('');
+    }
+
+    L.push('【三、对话】');
+    L.push(rule('-'));
+    L.push('');
+    if (!S.chats.length) { L.push('（没有对话）'); L.push(''); }
+    for (i = 0; i < S.chats.length; i++) {
+      ch = S.chats[i];
+      r = roleOf(ch.roleId) || { name: ch.title || '角色' };
+      ms = ch.messages || [];
+      L.push(rule('='));
+      L.push('对话 ' + (i + 1) + ' / ' + S.chats.length + '    ' + (ch.title || '未命名'));
+      L.push('角色           ' + (r.name || '') + (roleOf(ch.roleId) ? '' : '（角色已删除）'));
+      L.push('最近更新       ' + fmtTime(ch.updatedAt || (ms.length ? ms[ms.length - 1].ts : 0)));
+      L.push('消息           ' + ms.length + ' 条');
+      L.push(rule('='));
+      L.push('');
+      for (j = 0; j < ms.length; j++) {
+        m = ms[j];
+        L.push('[ ' + (m.role === 'user' ? '用户' : (r.name || 'AI')) + ' · ' + fmtTime(m.ts) + ' ]');
+        L.push(blk((m.pending && !m.text) ? '（没生成完）' : (m.text || '（空）')));
+        if (m.reasoning) {
+          L.push('    〔思考〕');
+          L.push(blk(m.reasoning, 8));
+        }
+        L.push('');
+      }
+      if (ch.summary) {
+        L.push('-- 前情提要 --');
+        L.push(blk(ch.summary));
+        L.push('');
+      }
+      ar = ch.archive || [];
+      for (j = 0; j < ar.length; j++) {
+        L.push('-- 存档 ' + ar[j].id + ' · ' + ar[j].n + ' 条 · ' + fmtTime(ar[j].ts) + ' --');
+        L.push(blk(ar[j].text || ''));
+        L.push('');
+      }
+    }
+    L.push('');
+    L.push(rule('='));
+    L.push('备份完成');
+    L.push(rule('='));
+    return L.join('\n') + '\n';
+  }
+
+  function exportBackup() {
+    var txt = backupText();
+    var path = '';
+    try { path = N.backup(txt) || ''; } catch (e) { path = ''; }
+    if (path) {
+      try { N.copy(txt); } catch (e1) {}
+      toast('已导出到 ' + path);
+    } else {
+      try { N.copy(txt); toast('写不了文件，已复制到剪贴板'); }
+      catch (e2) { toast('导出失败'); }
+    }
+  }
 
   function roleOf(id) {
     for (var i = 0; i < S.roles.length; i++) if (S.roles[i].id === id) return S.roles[i];
@@ -1247,6 +1376,7 @@
 
         '<div class="group-title">数据</div>' +
         '<div class="card tight">' +
+          '<button class="cell" id="btn-backup"><span class="grow">导出备份</span><span class="val">模型 · 角色 · 聊天记录</span><span class="arr">›</span></button>' +
           '<button class="cell" id="btn-clear-msgs"><span class="grow">清空所有消息</span><span class="arr">›</span></button>' +
           '<button class="cell" id="btn-clear-all"><span class="grow" style="color:var(--danger)">清空所有角色与对话</span><span class="arr">›</span></button>' +
         '</div>' +
@@ -1330,6 +1460,13 @@
       saveConfig();
     };
 
+    $('#btn-backup').onclick = function () {
+      var b = this;
+      if (b.disabled) return;
+      b.disabled = true;
+      try { exportBackup(); }
+      finally { setTimeout(function () { b.disabled = false; }, 800); }
+    };
     $('#btn-clear-msgs').onclick = function () {
       confirmBox('清空所有消息', '所有对话的消息清空，角色设定保留。', '清空', function () {
         S.chats.forEach(function (c) { c.messages = []; c.updatedAt = Date.now(); });
