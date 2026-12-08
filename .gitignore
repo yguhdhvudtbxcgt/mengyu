@@ -1,0 +1,28 @@
+# ── 签名私钥：一旦提交就再也收回不了，任何人可冒名发布"官方更新"
+*.keystore
+*.jks
+*.p12
+
+# ── 构建中间产物
+app/build/
+app/gen/
+
+# ── 本机残留
+*.idsig
+*.apk.idsig
+.DS_Store
+Thumbs.db
+*.log
+
+# ── 编辑器
+.vscode/
+.idea/
+*.iml
+
+# ── 本机私有素材：语境模板放这里，构建时临时注入，永不进仓库
+private/
+app/assets/purge_frame.txt
+
+# ── 本地完全体的产物，别误提交
+dist/*-local.apk
+dist/*-local.apk.idsig

@@ -1,0 +1,33 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#08080B">
+<title>梦语</title>
+<link rel="stylesheet" href="app.css">
+</head>
+<body>
+<div id="app">
+  <main id="view"></main>
+  <nav id="tabbar" class="tabbar">
+    <button class="tab" data-tab="msgs">
+      <span class="tab-ico">
+        <svg viewBox="0 0 24 24" fill="none"><path d="M4 6.5A2.5 2.5 0 0 1 6.5 4h11A2.5 2.5 0 0 1 20 6.5v7A2.5 2.5 0 0 1 17.5 16H9.9l-4.2 3.3A1 1 0 0 1 4 18.5v-12Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="tab-txt">消息</span>
+    </button>
+    <button class="tab" data-tab="discover">
+      <span class="tab-ico">
+        <svg viewBox="0 0 24 24" fill="none"><circle cx="12" cy="12" r="8.2" stroke="currentColor" stroke-width="1.7"/><path d="M15.2 8.8l-1.8 4.6-4.6 1.8 1.8-4.6 4.6-1.8Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></svg>
+      </span>
+      <span class="tab-txt">发现</span>
+    </button>
+  </nav>
+</div>
+<div id="toast" class="toast"></div>
+<div id="sheet" class="sheet-wrap" aria-hidden="true"><div class="sheet-mask"></div><div class="sheet-body"></div></div>
+<div id="modal" class="modal-wrap" aria-hidden="true"><div class="modal-mask"></div><div class="modal-body"></div></div>
+<script src="app.js"></script>
+</body>
+</html>
